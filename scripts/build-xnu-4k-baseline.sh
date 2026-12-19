@@ -844,8 +844,20 @@ if [ "$BOOTSTRAP" = 1 ]; then
     xcrun ar rcs "$STUB_DIR/libHookStubs.a" "$STUB_DIR/hook_stubs.o"
   fi
   if [ -f "$STUB_DIR/libHookStubs.a" ]; then
-    EXTRA_MAKE_ARGS+=("LD_KERNEL_ARCHIVES=-Wl,-force_load,$STUB_DIR/libHookStubs.a")
+    BOOTSTRAP_LIBS="-Wl,-force_load,$STUB_DIR/libHookStubs.a"
+  else
+    BOOTSTRAP_LIBS=""
   fi
+  # firehose and corecrypto are real providers needed at bootstrap link time.
+  FIREHOSE_LIB="$KERNEL_SDKROOT/usr/local/lib/kernel/libfirehose_kernel.a"
+  if [ -f "$FIREHOSE_LIB" ]; then
+    BOOTSTRAP_LIBS="-L$KERNEL_SDKROOT/usr/local/lib/kernel -lfirehose_kernel $BOOTSTRAP_LIBS"
+  fi
+  CRYPTO_ARCHIVE=$ROOT/build/corecrypto-2023/libcorecrypto_kernel_noasm-namespaced.a
+  if [ -f "$CRYPTO_ARCHIVE" ]; then
+    BOOTSTRAP_LIBS="$BOOTSTRAP_LIBS $CRYPTO_ARCHIVE"
+  fi
+  EXTRA_MAKE_ARGS+=("LD_KERNEL_ARCHIVES=$BOOTSTRAP_LIBS")
 fi
 python3 - "${XNU_NATIVE_AES:-0}" "${XNU_NATIVE_AES_ARCHIVE:-$ROOT/build/software-aes/libSoftwareAES.a}" \
   "${XNU_NATIVE_VIRTIO_BLOCK:-0}" "${XNU_NATIVE_VIRTIO_BLOCK_ARCHIVE:-$ROOT/build/virtio-mmio-block/libVirtioMmioBlock.a}" \
