@@ -254,6 +254,18 @@ jobs:
           if [ "$SKIP_SETUP" = true ]; then args+=(--skip-setup); fi
           ./unixnu build payload "${args[@]}"
 
+      - name: Upload kernel binary
+        if: always() && steps.kernel.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-macho
+          path: |
+            ${{ steps.check.outputs.work }}/kernel/kernel.macho
+            out/**/kernel/kernel.macho
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Collect the text logs
         id: logs
         if: always() && steps.check.outcome == 'success'
