@@ -62,6 +62,16 @@ def assemble(ctx, modules):
         link.unlink()
     if not link.exists():
         link.symlink_to(firmware)
+    # Pinned Adreno sources live in the device repository's .cache; expose them
+    # to builders that read tree/.cache/adreno-source (prepare-m2381-gmu.py).
+    adreno = ctx.device / '.cache/adreno-source'
+    if adreno.is_dir():
+        alink = tree / '.cache/adreno-source'
+        if alink.is_symlink() or alink.exists():
+            if alink.is_symlink():
+                alink.unlink()
+        if not alink.exists():
+            alink.symlink_to(adreno)
     kit = ctx.board.get('board', {}).get('kit', ctx.name)
     for (kind, name), module in sorted(modules.items()):
         if kind in ('script', 'soc'):
