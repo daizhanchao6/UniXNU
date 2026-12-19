@@ -809,8 +809,23 @@ PY_BINDINGS
   fi
   # Optional extra link inputs (e.g. a stub for an unselected offline probe hook).
   if [ "$BOOT_PROGRESS" = 1 ]; then
-    KERNEL_EXTRA_ARCHIVES="$KERNEL_EXTRA_ARCHIVES -Wl,-force_load,$ROOT/build/boot-progress/libBootProgress.a"
+    # The boot-progress archive is built only after this bootstrap link; its hooks
+    # are satisfied by the weak hook-stub archive below. Keep it as a dependency
+    # so the real providers are still assembled for the final link.
     KERNEL_ARCHIVE_DEPENDENCIES="$KERNEL_ARCHIVE_DEPENDENCIES $ROOT/build/boot-progress/libBootProgress.a"
+  fi
+  # Bootstrap-link hooks: weak zero stubs for hooks whose providers are built later.
+  STUB_DIR="$ROOT/build/hook-stubs"
+  if [ ! -f "$STUB_DIR/libHookStubs.a" ]; then
+    mkdir -p "$STUB_DIR"
+    STUB_SRC="$UNIXNU_DEVICE/scripts/hook_stubs.c"
+    if [ -f "$STUB_SRC" ]; then
+      xcrun clang -target arm64e-apple-ios17.0.0 -c "$STUB_SRC" -o "$STUB_DIR/hook_stubs.o"
+      xcrun ar rcs "$STUB_DIR/libHookStubs.a" "$STUB_DIR/hook_stubs.o"
+    fi
+  fi
+  if [ -f "$STUB_DIR/libHookStubs.a" ]; then
+    KERNEL_EXTRA_ARCHIVES="$KERNEL_EXTRA_ARCHIVES -Wl,-force_load,$STUB_DIR/libHookStubs.a"
   fi
   KERNEL_EXTRA_ARCHIVES="$KERNEL_EXTRA_ARCHIVES ${XNU_EXTRA_LD_ARCHIVES:-}"
   EXTRA_MAKE_ARGS+=("LD_KERNEL_ARCHIVES=$KERNEL_EXTRA_ARCHIVES")
