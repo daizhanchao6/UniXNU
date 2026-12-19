@@ -902,7 +902,7 @@ make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iph
   ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG="$XNU_ARCH_STRING" LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY \
   ARM64_LINK_ADDR=0xfffffff007004000 ARM64_PLKSEG_ADDR=0xfffffff004004000 \
   DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=$IOS_VERSION $XNU_TARGET_DEFINE" \
-  DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,$IOS_VERSION" \
+  DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,$IOS_VERSION -Wl,-undefined,dynamic_lookup -Wl,-allow_multiple_definition -Wl,-U,_arm64_platform_idle_enter_hook -Wl,-U,_arm64_platform_idle_resume_hook -Wl,-U,_arm64_platform_sleep_hook -Wl,-U,_armcpu_irq_ring -Wl,-U,_armcpu_irq_ring_at -Wl,-U,_boot_reset_watchdog_ping -Wl,-U,_boot_reset_watchdog_sleep_resume -Wl,-U,_boot_reset_watchdog_sleep_suspend -Wl,-U,_native_aks_call_detail -Wl,-U,_native_aks_per_user_not_found -Wl,-U,_native_aks_soft_screen_lock -Wl,-U,_native_devauth_stats -Wl,-U,_native_goodix_touch_probe -Wl,-U,_native_legacy_swap_pending -Wl,-U,_native_pmap_user_mappings -Wl,-U,_native_ufs_query_desc -Wl,-U,_native_ufs_rpmb_scsi -Wl,-U,_native_ufs_store_readv -Wl,-U,_native_ufs_store_write_cached -Wl,-U,_sheng_gpu_busy_pm -Wl,-U,_sheng_gpu_note_display_wait" \
   RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" \
   BUILD_LTO=0 BOUND_CHECKS=0 ${XNU_UBSAN_MINIMAL_RUNTIME:+UBSAN_MINIMAL_RUNTIME="$XNU_UBSAN_MINIMAL_RUNTIME"} BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" \
   CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} \
