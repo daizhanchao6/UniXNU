@@ -831,6 +831,22 @@ PY_BINDINGS
   EXTRA_MAKE_ARGS+=("LD_KERNEL_ARCHIVES=$KERNEL_EXTRA_ARCHIVES")
   EXTRA_MAKE_ARGS+=("XNU_EXTERNAL_KERNEL_ARCHIVES=$KERNEL_ARCHIVE_DEPENDENCIES")
 fi
+
+# The bootstrap pass (BOOTSTRAP=1) also links the patched kernel, whose
+# checkpoint hooks have no providers yet (archives are built afterwards).
+# Supply the same weak zero stubs so its link can complete.
+if [ "$BOOTSTRAP" = 1 ]; then
+  STUB_DIR="$ROOT/build/hook-stubs"
+  mkdir -p "$STUB_DIR"
+  STUB_SRC="$UNIXNU_DEVICE/scripts/hook_stubs.c"
+  if [ ! -f "$STUB_DIR/libHookStubs.a" ] && [ -f "$STUB_SRC" ]; then
+    xcrun clang -target arm64e-apple-ios17.0.0 -c "$STUB_SRC" -o "$STUB_DIR/hook_stubs.o"
+    xcrun ar rcs "$STUB_DIR/libHookStubs.a" "$STUB_DIR/hook_stubs.o"
+  fi
+  if [ -f "$STUB_DIR/libHookStubs.a" ]; then
+    EXTRA_MAKE_ARGS+=("LD_KERNEL_ARCHIVES=-Wl,-force_load,$STUB_DIR/libHookStubs.a")
+  fi
+fi
 python3 - "${XNU_NATIVE_AES:-0}" "${XNU_NATIVE_AES_ARCHIVE:-$ROOT/build/software-aes/libSoftwareAES.a}" \
   "${XNU_NATIVE_VIRTIO_BLOCK:-0}" "${XNU_NATIVE_VIRTIO_BLOCK_ARCHIVE:-$ROOT/build/virtio-mmio-block/libVirtioMmioBlock.a}" \
   "$OWNER_ROOT_PROBE" "${XNU_VERIFIED_ROOT_ARCHIVE:-$ROOT/build/verified-root-xnu/libVerifiedRootProbe.a}" \
