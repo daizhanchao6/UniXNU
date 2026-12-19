@@ -78,9 +78,14 @@ def main():
     args = parser.parse_args()
     tree, device = args.tree.resolve(), args.device.resolve()
     if args.profile is None:
-        board = tomllib.loads((device / 'board.toml').read_text())
-        core = (device / board['package']['unixnu']).resolve()
-        args.profile = Path(os.environ['UNIXNU_OS_PROFILE']) if os.environ.get('UNIXNU_OS_PROFILE') else core / 'profiles/os' / board['board']['os_profile'] / 'profile.toml'
+        # Prefer the driver-provided profile path; some device repositories
+        # (e.g. m2381) do not declare a [package] table.
+        if os.environ.get('UNIXNU_OS_PROFILE'):
+            args.profile = Path(os.environ['UNIXNU_OS_PROFILE'])
+        else:
+            board = tomllib.loads((device / 'board.toml').read_text())
+            core = (device / board['package']['unixnu']).resolve()
+            args.profile = core / 'profiles/os' / board['board']['os_profile'] / 'profile.toml'
     profile = tomllib.loads(args.profile.read_text())
     pins = {entry['name']: entry for entry in profile.get('source', [])}
     for family in ('IOStorageFamily', 'IOHIDFamily'):
