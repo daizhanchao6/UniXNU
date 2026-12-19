@@ -72,6 +72,17 @@ def assemble(ctx, modules):
                 alink.unlink()
         if not alink.exists():
             alink.symlink_to(adreno)
+    # Link the core checkout's driver sources needed by source-interface
+    # compilations (e.g. QcomGeniSpi headers used by the touch driver audit).
+    for drv in ('QcomGeniSpi',):
+        src = ctx.root / 'drivers' / drv
+        if src.is_dir():
+            dlink = tree / 'drivers' / drv
+            if dlink.is_symlink() or dlink.exists():
+                if dlink.is_symlink():
+                    dlink.unlink()
+            if not dlink.exists():
+                dlink.symlink_to(src)
     kit = ctx.board.get('board', {}).get('kit', ctx.name)
     for (kind, name), module in sorted(modules.items()):
         if kind in ('script', 'soc'):
